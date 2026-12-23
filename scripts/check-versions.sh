@@ -22,7 +22,7 @@ for cfg in */config.yaml; do
   fi
   addon_ok=1
 
-  # (a) version beginnt mit dem Upstream-Tag (ohne führendes v)
+  # (a) version == Upstream-Tag (ohne führendes v) + "-N" mit ganzzahligem N
   version=""
   tag=""
   while IFS= read -r line; do
@@ -34,8 +34,8 @@ for cfg in */config.yaml; do
   if [[ -z "${version}" || -z "${tag}" ]]; then
     err a "${cfg}: version oder Upstream-Tag in ${dockerfile} nicht lesbar"
     addon_ok=0
-  elif [[ "${version}" != "${tag}"* ]]; then
-    err a "${cfg}: version '${version}' beginnt nicht mit Upstream-Tag '${tag}' (${dockerfile})"
+  elif suffix=${version#"${tag}-"}; [[ "${version}" != "${tag}-"* || ! "${suffix}" =~ ^[0-9]+$ ]]; then
+    err a "${cfg}: version '${version}' ist nicht '${tag}-N' (Upstream-Tag plus Revision, N ganzzahlig) (${dockerfile})"
     addon_ok=0
   fi
 

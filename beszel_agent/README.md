@@ -18,4 +18,4 @@ Beszel-Agent (0.21.2) für Home Assistant OS, Ersatz für das lokale Add-on `loc
 
 ## Sicherheit
 
-`docker_api: true` (Docker-Socket, Root-Äquivalent auf HAOS), `full_access: true` (liest `/dev`, wie das lokale Add-on) und `privileged: [PERFMON]` sind gewollt und erklären die niedrige Sicherheitsbewertung. Der Schlüssel steht in HA-Backups: Backups verschlüsseln (siehe Vikunja #308).
+`docker_api: true` (Docker-Socket, Root-Äquivalent auf HAOS), `full_access: true` (liest `/dev`, wie das lokale Add-on) und `privileged: [PERFMON]` sind gewollt und erklären die niedrige Sicherheitsbewertung. Der Schlüssel steht in HA-Backups: Backups verschlüsseln.

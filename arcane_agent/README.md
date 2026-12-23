@@ -5,7 +5,7 @@ Arcane-Agent (v3.4.2) für Home Assistant OS. Der Agent verbindet **ausgehend** 
 ## Voraussetzungen
 
 1. Am Arcane-Manager ein **Einmal-Token** für eine neue Umgebung erzeugen.
-2. **Firewall:** Das HA-System muss den Manager erreichen (bei Roland: ARCANE-FW-Ausnahme für 192.168.0.35 → :3553).
+2. **Firewall:** Das HA-System muss den Manager auf dessen Port erreichen (Firewall-Freigabe für die Verbindung zum Manager).
 3. Nach der Installation den **Schutzmodus des Add-ons ausschalten**. Ohne ihn fehlt `/run/docker.sock`; das Add-on warnt im Log.
 
 ## Optionen
@@ -18,7 +18,7 @@ Arcane-Agent (v3.4.2) für Home Assistant OS. Der Agent verbindet **ausgehend** 
 
 ## Hinweise
 
-- Der Token verlässt HA nicht. Er steht in HA-Backups: Backups verschlüsseln (siehe Vikunja #308).
+- Der Token verlässt HA nicht. Er steht in HA-Backups: Backups verschlüsseln.
 - Die Registrierung liegt in `/data` und überlebt Neustarts; der Token wird nicht erneut verbraucht.
 - Der Agent heißt im Manager nach dem Container-Hostname; die Umgebung bei Bedarf im Manager umbenennen.
 
