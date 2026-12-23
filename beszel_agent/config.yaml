@@ -1,0 +1,24 @@
+name: Beszel Agent
+version: "0.21.2-1"
+slug: beszel_agent
+description: Beszel-Agent, liefert Host- und Container-Metriken an den Beszel-Hub
+url: https://github.com/WackEarl/ha-addons/tree/main/beszel_agent
+arch:
+  - amd64
+  - aarch64
+startup: application
+boot: auto
+init: false
+docker_api: true
+full_access: true
+privileged:
+  - PERFMON
+host_network: false
+ports:
+  45876/tcp: 45876
+watchdog: "tcp://[HOST]:[PORT:45876]"
+options:
+  DOCKER_HOST: "unix:///run/docker.sock"
+schema:
+  KEY: str
+  DOCKER_HOST: "str?"

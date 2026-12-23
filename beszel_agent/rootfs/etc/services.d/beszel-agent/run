@@ -1,0 +1,24 @@
+#!/command/with-contenv bash
+# Startet den Beszel-Agent. Optionen kommen aus /data/options.json.
+# Der Schlüssel wird nie ausgegeben.
+set -euo pipefail
+
+OPTIONS=/data/options.json
+
+key=$(jq -r '.KEY // ""' "${OPTIONS}")
+docker_host=$(jq -r '.DOCKER_HOST // ""' "${OPTIONS}")
+
+if [[ -z "${key}" ]]; then
+  echo "Option 'KEY' ist leer, Add-on-Konfiguration ausfüllen" >&2
+  exit 1
+fi
+
+export KEY="${key}"
+export DOCKER_HOST="${docker_host:-unix:///run/docker.sock}"
+export PORT=45876
+
+if [[ ! -S /run/docker.sock ]]; then
+  echo "WARNUNG: Docker-Socket fehlt: Schutzmodus des Add-ons ausschalten" >&2
+fi
+
+exec /usr/local/bin/beszel-agent
