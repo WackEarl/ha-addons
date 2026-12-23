@@ -6,14 +6,11 @@ url: https://github.com/WackEarl/ha-addons/tree/main/beszel_agent
 arch:
   - amd64
   - aarch64
-startup: application
-boot: auto
 init: false
 docker_api: true
 full_access: true
 privileged:
   - PERFMON
-host_network: false
 ports:
   45876/tcp: 45876
 watchdog: "tcp://[HOST]:[PORT:45876]"

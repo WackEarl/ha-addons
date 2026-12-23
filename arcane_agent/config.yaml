@@ -6,11 +6,8 @@ url: https://github.com/WackEarl/ha-addons/tree/main/arcane_agent
 arch:
   - amd64
   - aarch64
-startup: application
-boot: auto
 init: false
 docker_api: true
-host_network: false
 options:
   manager_url: "http://192.168.0.233:3553"
   log_level: info
