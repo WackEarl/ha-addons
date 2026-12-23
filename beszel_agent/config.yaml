@@ -13,7 +13,6 @@ privileged:
   - PERFMON
 ports:
   45876/tcp: 45876
-watchdog: "tcp://[HOST]:[PORT:45876]"
 options:
   DOCKER_HOST: "unix:///run/docker.sock"
 schema:

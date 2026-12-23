@@ -5,3 +5,5 @@ COPY --from=upstream /agent /usr/local/bin/beszel-agent
 RUN mkdir -p /var/lib && ln -s /data /var/lib/beszel-agent
 COPY rootfs /
 RUN chmod a+x /etc/services.d/beszel-agent/run /etc/services.d/beszel-agent/finish
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 CMD nc -z 127.0.0.1 45876 || exit 1
