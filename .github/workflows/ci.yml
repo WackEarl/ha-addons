@@ -1,0 +1,150 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: App-Linter arcane_agent
+        uses: frenck/action-app-linter@479f4f053b96ed00a83ce2c7d8f858e22475aa98 # v2.21.3
+        with:
+          path: ./arcane_agent
+
+      - name: App-Linter beszel_agent
+        uses: frenck/action-app-linter@479f4f053b96ed00a83ce2c7d8f858e22475aa98 # v2.21.3
+        with:
+          path: ./beszel_agent
+
+      - name: Hadolint arcane_agent
+        uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0
+        with:
+          dockerfile: arcane_agent/Dockerfile
+
+      - name: Hadolint beszel_agent
+        uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0
+        with:
+          dockerfile: beszel_agent/Dockerfile
+
+      - name: ShellCheck
+        run: |
+          shellcheck --shell=bash -e SC1008 \
+            arcane_agent/rootfs/etc/services.d/*/run \
+            arcane_agent/rootfs/etc/services.d/*/finish \
+            beszel_agent/rootfs/etc/services.d/*/run \
+            beszel_agent/rootfs/etc/services.d/*/finish \
+            scripts/*.sh
+
+      - name: Konsistenz (Versionen, Digests, Modi, Geheimnisse)
+        run: scripts/check-versions.sh
+
+  build:
+    name: Build und Smoke-Test (${{ matrix.addon }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - addon: arcane_agent
+            tag: t-arcane
+            binary: /app/arcane-agent
+          - addon: beszel_agent
+            tag: t-beszel
+            binary: /usr/local/bin/beszel-agent
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: QEMU
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+
+      - name: Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build linux/amd64
+        run: docker buildx build --platform linux/amd64 -t ${{ matrix.tag }} --load ${{ matrix.addon }}
+
+      - name: Build linux/arm64 (ohne Lauf)
+        run: docker buildx build --platform linux/arm64 ${{ matrix.addon }}
+
+      - name: Binary ist statisch
+        run: |
+          out=$(docker run --rm --entrypoint ldd ${{ matrix.tag }} ${{ matrix.binary }} 2>&1 || true)
+          echo "${out}"
+          grep -q 'Not a valid dynamic program' <<< "${out}"
+
+      - name: Smoke-Test Arcane
+        if: matrix.addon == 'arcane_agent'
+        run: |
+          set +e
+          mkdir -p /tmp/o
+          echo '{"token":"arc_etkn_DUMMYDUMMY","manager_url":"http://127.0.0.1:9","log_level":"info"}' > /tmp/o/options.json
+          timeout 20 docker run --rm --name t-a -v /tmp/o:/data --entrypoint bash ${{ matrix.tag }} /etc/services.d/arcane-agent/run > /tmp/arcane.log 2>&1
+          docker rm -f t-a > /dev/null 2>&1
+          cat /tmp/arcane.log
+          echo "Token-Treffer im Log: $(grep -c arc_etkn_DUMMYDUMMY /tmp/arcane.log)"
+          test "$(grep -c arc_etkn_DUMMYDUMMY /tmp/arcane.log)" = 0 || exit 1
+          grep -q 'Docker-Socket fehlt' /tmp/arcane.log || { echo 'Warnung zum Docker-Socket fehlt'; exit 1; }
+          echo '--- Lauf 2: mit Docker-Socket des Runners ---'
+          echo '{"token":"arc_etkn_DUMMYDUMMY","manager_url":"http://127.0.0.1:9","log_level":"info"}' > /tmp/o/options.json
+          timeout 20 docker run --rm --name t-a2 -v /tmp/o:/data -v /var/run/docker.sock:/var/run/docker.sock --entrypoint bash ${{ matrix.tag }} /etc/services.d/arcane-agent/run > /tmp/arcane-sock.log 2>&1
+          docker rm -f t-a2 > /dev/null 2>&1
+          cat /tmp/arcane-sock.log
+          echo "Token-Treffer im Log (Lauf 2): $(grep -c arc_etkn_DUMMYDUMMY /tmp/arcane-sock.log)"
+          test "$(grep -c arc_etkn_DUMMYDUMMY /tmp/arcane-sock.log)" = 0 || exit 1
+          if grep -q 'Docker-Socket fehlt' /tmp/arcane-sock.log; then echo 'Lauf 2: Warnung Docker-Socket fehlt trotz gemountetem Socket'; exit 1; fi
+          if grep -qE 'dial unix /run/docker\.sock|failed to connect to Docker' /tmp/arcane-sock.log; then echo 'Lauf 2: Docker-Verbindungsfehler trotz gemountetem Socket'; exit 1; fi
+          grep -E '127\.0\.0\.1:9' /tmp/arcane-sock.log | grep -qiE 'refused|connect' || { echo 'Lauf 2: kein Verbindungsfehler zum Manager 127.0.0.1:9 im Log'; exit 1; }
+          echo 'Lauf 2: Manager-Verbindungsfehler (127.0.0.1:9) vorhanden, Docker-Teil ohne Fehler'
+          echo '{"token":"","manager_url":"http://127.0.0.1:9","log_level":"info"}' > /tmp/o/options.json
+          docker run --rm -v /tmp/o:/data --entrypoint bash ${{ matrix.tag }} /etc/services.d/arcane-agent/run > /tmp/empty.log 2>&1
+          rc=$?
+          cat /tmp/empty.log
+          test "${rc}" = 1 || { echo "Exit ${rc}, erwartet 1"; exit 1; }
+          grep -q "Option 'token' ist leer" /tmp/empty.log
+
+      - name: Smoke-Test Beszel
+        if: matrix.addon == 'beszel_agent'
+        run: |
+          set +e
+          mkdir -p /tmp/o
+          ssh-keygen -q -t ed25519 -N '' -f /tmp/k
+          jq -n --arg key "$(cat /tmp/k.pub)" '{KEY: $key, DOCKER_HOST: "unix:///run/docker.sock"}' > /tmp/o/options.json
+          docker run -d --name t-b -v /tmp/o:/data -p 45876:45876 --entrypoint bash ${{ matrix.tag }} /etc/services.d/beszel-agent/run
+          up=1
+          for _ in $(seq 1 20); do
+            if nc -z 127.0.0.1 45876; then up=0; break; fi
+            sleep 1
+          done
+          docker logs t-b
+          docker exec t-b nc -z 127.0.0.1 45876
+          ex=$?
+          echo "nc -z im Container (docker exec): Exit ${ex}"
+          docker inspect --format '{{json .Config.Healthcheck.Test}}' t-b
+          docker rm -f t-b > /dev/null
+          rm -f /tmp/k /tmp/k.pub
+          echo "nc-Exit: ${up}"
+          test "${up}" = 0 || exit 1
+          test "${ex}" = 0 || exit 1
+          echo '{"KEY":""}' > /tmp/o/options.json
+          docker run --rm -v /tmp/o:/data --entrypoint bash ${{ matrix.tag }} /etc/services.d/beszel-agent/run > /tmp/empty.log 2>&1
+          rc=$?
+          cat /tmp/empty.log
+          test "${rc}" = 1 || { echo "Exit ${rc}, erwartet 1"; exit 1; }
+          grep -q "Option 'KEY' ist leer" /tmp/empty.log

@@ -1,0 +1,10 @@
+configuration:
+  manager_url:
+    name: Manager-URL
+    description: URL des Arcane-Managers, zu dem der Agent ausgehend verbindet.
+  token:
+    name: Einmal-Token
+    description: Am Arcane-Manager erzeugtes Einmal-Token. Pflicht.
+  log_level:
+    name: Log-Level
+    description: Ausführlichkeit des Agent-Logs.

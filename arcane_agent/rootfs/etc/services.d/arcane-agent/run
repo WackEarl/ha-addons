@@ -1,0 +1,36 @@
+#!/command/with-contenv bash
+# Startet den Arcane-Agent. Optionen kommen aus /data/options.json.
+# Der Token wird nie ausgegeben.
+set -euo pipefail
+
+OPTIONS=/data/options.json
+
+token=$(jq -r '.token // ""' "${OPTIONS}")
+manager_url=$(jq -r '.manager_url // ""' "${OPTIONS}")
+log_level=$(jq -r '.log_level // "info"' "${OPTIONS}")
+
+if [[ -z "${token}" ]]; then
+  echo "Option 'token' ist leer, Add-on-Konfiguration ausfüllen" >&2
+  exit 1
+fi
+
+export ARCANE_AGENT=true
+export ARCANE_AGENT_TOKEN="${token}"
+if [[ -n "${manager_url}" ]]; then
+  export ARCANE_MANAGER_API_URL="${manager_url}"
+fi
+export ARCANE_LOG_LEVEL="${log_level}"
+# Wie im Upstream-Image (dort per ENV gesetzt, der Wrapper erbt sie nicht).
+export ARCANE_ENVIRONMENT=production
+export ARCANE_IN_CONTAINER=true
+# Root, sonst scheitert chown auf dem persistenten Datenverzeichnis.
+export PUID=0
+export PGID=0
+export DOCKER_HOST=unix:///run/docker.sock
+
+if [[ ! -S /run/docker.sock ]]; then
+  echo "WARNUNG: Docker-Socket fehlt: Schutzmodus des Add-ons ausschalten" >&2
+fi
+
+cd /app
+exec ./arcane-agent

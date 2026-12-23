@@ -1,0 +1,17 @@
+name: Arcane Agent
+version: "3.4.2-1"
+slug: arcane_agent
+description: Arcane-Agent, verbindet ausgehend zum Manager (Docker-Verwaltung)
+url: https://github.com/WackEarl/ha-addons/tree/main/arcane_agent
+arch:
+  - amd64
+  - aarch64
+init: false
+docker_api: true
+options:
+  manager_url: "http://192.168.0.233:3553"
+  log_level: info
+schema:
+  manager_url: url
+  token: password
+  log_level: "list(debug|info|warn|error)"

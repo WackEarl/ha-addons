@@ -1,0 +1,7 @@
+configuration:
+  KEY:
+    name: Hub public key
+    description: Public SSH key shown in the Beszel hub when adding the system. Required.
+  DOCKER_HOST:
+    name: Docker host
+    description: Docker endpoint. Default unix:///run/docker.sock.

@@ -1,0 +1,7 @@
+configuration:
+  KEY:
+    name: Öffentlicher Hub-Schlüssel
+    description: Öffentlicher SSH-Schlüssel, den der Beszel-Hub beim Hinzufügen des Systems anzeigt. Pflicht.
+  DOCKER_HOST:
+    name: Docker-Host
+    description: Docker-Endpunkt. Standard unix:///run/docker.sock.

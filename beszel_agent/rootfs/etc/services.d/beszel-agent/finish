@@ -1,0 +1,7 @@
+#!/command/with-contenv bash
+# Bei Fehler-Exit den Container anhalten, damit der Supervisor ihn neu startet
+# und der Fehler sichtbar wird (statt s6-Schleife). 256 = durch Signal beendet.
+if [[ "$1" -ne 0 && "$1" -ne 256 ]]; then
+  echo "Beszel-Agent beendet mit Code $1, Add-on wird angehalten" >&2
+  /run/s6/basedir/bin/halt
+fi

@@ -1,0 +1,10 @@
+configuration:
+  manager_url:
+    name: Manager URL
+    description: URL of the Arcane manager the agent connects to (outbound).
+  token:
+    name: Enrollment token
+    description: One-time token created at the Arcane manager. Required.
+  log_level:
+    name: Log level
+    description: Verbosity of the agent log.
