@@ -5,3 +5,6 @@ configuration:
   DOCKER_HOST:
     name: Docker host
     description: Docker endpoint. Default unix:///run/docker.sock.
+  NICS:
+    name: Network interfaces
+    description: "Comma-separated list of interfaces to monitor. A leading - excludes the listed ones, * is a wildcard. Empty uses the automatic selection of the agent."

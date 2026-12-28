@@ -15,6 +15,9 @@ Beszel agent (0.21.2) for Home Assistant OS, replacing the local add-on `local_b
 | --- | --- |
 | `KEY` | Public SSH key of the hub (required, no default). |
 | `DOCKER_HOST` | Docker endpoint, default `unix:///run/docker.sock`. |
+| `NICS` | Network interfaces to monitor, comma-separated; a leading `-` excludes them, `*` is a wildcard. Default `-hassio`, empty means the automatic selection of the agent. |
+
+The add-on uses `host_network`: the agent listens directly on port 45876 of the host, so the port mapping in Home Assistant has no effect anymore. Host and port in the hub stay the same.
 
 ## Security
 

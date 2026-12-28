@@ -5,3 +5,6 @@ configuration:
   DOCKER_HOST:
     name: Docker-Host
     description: Docker-Endpunkt. Standard unix:///run/docker.sock.
+  NICS:
+    name: Netzwerkschnittstellen
+    description: "Kommagetrennte Liste der zu messenden Schnittstellen. Ein führendes - schließt die genannten aus, * ist ein Platzhalter. Leer heißt: Automatik des Agents."
