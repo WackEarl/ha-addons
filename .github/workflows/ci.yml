@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -50,6 +51,9 @@ jobs:
 
       - name: Konsistenz (Versionen, Digests, Modi, Geheimnisse)
         run: scripts/check-versions.sh
+
+      - name: Tests of the update script
+        run: python3 -B -m unittest discover -v -s scripts
 
   build:
     name: Build and smoke test (${{ matrix.addon }})

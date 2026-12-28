@@ -20,3 +20,11 @@ Home-Assistant-Add-on-Repository (HA nennt sie jetzt „Apps“). Die Add-ons ba
 
 - Beide Add-ons brauchen den Docker-Socket. Das ist auf HAOS ein Root-Äquivalent. Nur in vertrauenswürdigen Netzen einsetzen.
 - Geheimnisse (Arcane-Token, Beszel-Schlüssel) stehen nie im Repository, nur als Add-on-Option in Home Assistant. Sie landen in HA-Backups: Backups verschlüsseln.
+
+## Automatic updates
+
+Every Monday (or on demand) the workflow [Update add-ons](.github/workflows/update-addons.yml) looks for new stable releases of Beszel and Arcane that are at least 72 hours old. For each add-on it opens a pull request with the new version and image digest and starts CI on it. Every pull request is reviewed and merged by hand.
+
+- Closing an update pull request without merging rejects that version; it is not proposed again.
+- Start the workflow with `dry_run` to see the diff without a push or a pull request. Locally: `scripts/update_addon.py arcane_agent --dry-run`.
+- The Home Assistant base image in the Dockerfiles is not covered and has to be updated by hand.
