@@ -105,7 +105,7 @@ jobs:
           echo "Token matches in the log: $(grep -c arc_etkn_DUMMYDUMMY /tmp/arcane.log)"
           test "$(grep -c arc_etkn_DUMMYDUMMY /tmp/arcane.log)" = 0 || exit 1
           grep -q 'Docker socket is missing' /tmp/arcane.log || { echo 'Docker socket warning is missing'; exit 1; }
-          echo '--- Run 2: with the runner's Docker socket ---'
+          echo '--- Run 2: with the Docker socket of the runner ---'
           echo '{"token":"arc_etkn_DUMMYDUMMY","manager_url":"http://127.0.0.1:9","log_level":"info"}' > /tmp/o/options.json
           timeout 20 docker run --rm --name t-a2 -v /tmp/o:/data -v /var/run/docker.sock:/var/run/docker.sock --entrypoint bash ${{ matrix.tag }} /etc/services.d/arcane-agent/run > /tmp/arcane-sock.log 2>&1
           docker rm -f t-a2 > /dev/null 2>&1
