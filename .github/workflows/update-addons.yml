@@ -1,0 +1,57 @@
+name: Update add-ons
+
+on:
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Show the diff only, no push and no pull request
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-addons
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Update (${{ matrix.addon }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # push the update branch
+      pull-requests: write # open and close update pull requests
+      actions: write # start CI on the update branch
+    strategy:
+      fail-fast: false
+      matrix:
+        addon: [beszel_agent, arcane_agent]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The branch, not the commit of the event: a queued or repeated run
+          # must see the current state.
+          ref: ${{ github.ref }}
+          persist-credentials: false
+
+      - name: Update
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ADDON: ${{ matrix.addon }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [[ "${DRY_RUN}" == true ]]; then
+            scripts/update_addon.py "${ADDON}" --dry-run
+            exit
+          fi
+          if [[ "${GITHUB_REF}" != refs/heads/main ]]; then
+            echo "Only dry runs are allowed outside main (${GITHUB_REF})" >&2
+            exit 1
+          fi
+          gh auth setup-git
+          scripts/update_addon.py "${ADDON}"

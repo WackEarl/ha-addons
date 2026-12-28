@@ -1,6 +1,6 @@
 #!/command/with-contenv bash
-# Startet den Beszel-Agent. Optionen kommen aus /data/options.json.
-# Der Schlüssel wird nie ausgegeben.
+# Starts the Beszel agent. Options are read from /data/options.json.
+# The key is never printed.
 set -euo pipefail
 
 OPTIONS=/data/options.json
@@ -10,7 +10,7 @@ docker_host=$(jq -r '.DOCKER_HOST // ""' "${OPTIONS}")
 nics=$(jq -r '.NICS // ""' "${OPTIONS}")
 
 if [[ -z "${key}" ]]; then
-  echo "Option 'KEY' ist leer, Add-on-Konfiguration ausfüllen" >&2
+  echo "Option 'KEY' is empty, fill in the add-on configuration" >&2
   exit 1
 fi
 
@@ -23,7 +23,7 @@ if [[ -n "${nics}" ]]; then
 fi
 
 if [[ ! -S /run/docker.sock ]]; then
-  echo "WARNUNG: Docker-Socket fehlt: Schutzmodus des Add-ons ausschalten" >&2
+  echo "WARNING: Docker socket is missing: turn off protection mode of the add-on" >&2
 fi
 
 exec /usr/local/bin/beszel-agent

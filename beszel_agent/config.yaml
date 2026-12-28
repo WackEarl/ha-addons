@@ -1,7 +1,7 @@
 name: Beszel Agent
 version: "0.21.2-3"
 slug: beszel_agent
-description: Beszel-Agent, liefert Host- und Container-Metriken an den Beszel-Hub
+description: Beszel agent, sends host and container metrics to the Beszel hub
 url: https://github.com/WackEarl/ha-addons/tree/main/beszel_agent
 arch:
   - amd64

@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -48,8 +49,11 @@ jobs:
             beszel_agent/rootfs/etc/services.d/*/finish \
             scripts/*.sh
 
-      - name: Konsistenz (Versionen, Digests, Modi, Geheimnisse)
+      - name: Consistency (versions, digests, modes, secrets)
         run: scripts/check-versions.sh
+
+      - name: Tests of the update script
+        run: python3 -B -m unittest discover -v -s scripts
 
   build:
     name: Build and smoke test (${{ matrix.addon }})
@@ -80,10 +84,10 @@ jobs:
       - name: Build linux/amd64
         run: docker buildx build --platform linux/amd64 -t ${{ matrix.tag }} --load ${{ matrix.addon }}
 
-      - name: Build linux/arm64 (ohne Lauf)
+      - name: Build linux/arm64 (no run)
         run: docker buildx build --platform linux/arm64 ${{ matrix.addon }}
 
-      - name: Binary ist statisch
+      - name: Binary is static
         run: |
           out=$(docker run --rm --entrypoint ldd ${{ matrix.tag }} ${{ matrix.binary }} 2>&1 || true)
           echo "${out}"
@@ -98,26 +102,26 @@ jobs:
           timeout 20 docker run --rm --name t-a -v /tmp/o:/data --entrypoint bash ${{ matrix.tag }} /etc/services.d/arcane-agent/run > /tmp/arcane.log 2>&1
           docker rm -f t-a > /dev/null 2>&1
           cat /tmp/arcane.log
-          echo "Token-Treffer im Log: $(grep -c arc_etkn_DUMMYDUMMY /tmp/arcane.log)"
+          echo "Token matches in the log: $(grep -c arc_etkn_DUMMYDUMMY /tmp/arcane.log)"
           test "$(grep -c arc_etkn_DUMMYDUMMY /tmp/arcane.log)" = 0 || exit 1
-          grep -q 'Docker-Socket fehlt' /tmp/arcane.log || { echo 'Warnung zum Docker-Socket fehlt'; exit 1; }
-          echo '--- Lauf 2: mit Docker-Socket des Runners ---'
+          grep -q 'Docker socket is missing' /tmp/arcane.log || { echo 'Docker socket warning is missing'; exit 1; }
+          echo '--- Run 2: with the Docker socket of the runner ---'
           echo '{"token":"arc_etkn_DUMMYDUMMY","manager_url":"http://127.0.0.1:9","log_level":"info"}' > /tmp/o/options.json
           timeout 20 docker run --rm --name t-a2 -v /tmp/o:/data -v /var/run/docker.sock:/var/run/docker.sock --entrypoint bash ${{ matrix.tag }} /etc/services.d/arcane-agent/run > /tmp/arcane-sock.log 2>&1
           docker rm -f t-a2 > /dev/null 2>&1
           cat /tmp/arcane-sock.log
-          echo "Token-Treffer im Log (Lauf 2): $(grep -c arc_etkn_DUMMYDUMMY /tmp/arcane-sock.log)"
+          echo "Token matches in the log (run 2): $(grep -c arc_etkn_DUMMYDUMMY /tmp/arcane-sock.log)"
           test "$(grep -c arc_etkn_DUMMYDUMMY /tmp/arcane-sock.log)" = 0 || exit 1
-          if grep -q 'Docker-Socket fehlt' /tmp/arcane-sock.log; then echo 'Lauf 2: Warnung Docker-Socket fehlt trotz gemountetem Socket'; exit 1; fi
-          if grep -qE 'dial unix /run/docker\.sock|failed to connect to Docker' /tmp/arcane-sock.log; then echo 'Lauf 2: Docker-Verbindungsfehler trotz gemountetem Socket'; exit 1; fi
-          grep -E '127\.0\.0\.1:9' /tmp/arcane-sock.log | grep -qiE 'refused|connect' || { echo 'Lauf 2: kein Verbindungsfehler zum Manager 127.0.0.1:9 im Log'; exit 1; }
-          echo 'Lauf 2: Manager-Verbindungsfehler (127.0.0.1:9) vorhanden, Docker-Teil ohne Fehler'
+          if grep -q 'Docker socket is missing' /tmp/arcane-sock.log; then echo 'Run 2: missing-socket warning although the socket is mounted'; exit 1; fi
+          if grep -qE 'dial unix /run/docker\.sock|failed to connect to Docker' /tmp/arcane-sock.log; then echo 'Run 2: Docker connection error although the socket is mounted'; exit 1; fi
+          grep -E '127\.0\.0\.1:9' /tmp/arcane-sock.log | grep -qiE 'refused|connect' || { echo 'Run 2: no connection error for the manager 127.0.0.1:9 in the log'; exit 1; }
+          echo 'Run 2: manager connection error (127.0.0.1:9) present, no error in the Docker part'
           echo '{"token":"","manager_url":"http://127.0.0.1:9","log_level":"info"}' > /tmp/o/options.json
           docker run --rm -v /tmp/o:/data --entrypoint bash ${{ matrix.tag }} /etc/services.d/arcane-agent/run > /tmp/empty.log 2>&1
           rc=$?
           cat /tmp/empty.log
-          test "${rc}" = 1 || { echo "Exit ${rc}, erwartet 1"; exit 1; }
-          grep -q "Option 'token' ist leer" /tmp/empty.log
+          test "${rc}" = 1 || { echo "Exit ${rc}, expected 1"; exit 1; }
+          grep -q "Option 'token' is empty" /tmp/empty.log
 
       - name: Smoke-Test Beszel
         if: matrix.addon == 'beszel_agent'
@@ -135,19 +139,19 @@ jobs:
           docker logs t-b
           docker exec t-b nc -z 127.0.0.1 45876
           ex=$?
-          echo "nc -z im Container (docker exec): Exit ${ex}"
+          echo "nc -z inside the container (docker exec): exit ${ex}"
           docker inspect --format '{{json .Config.Healthcheck.Test}}' t-b
           docker rm -f t-b > /dev/null
           rm -f /tmp/k /tmp/k.pub
-          echo "nc-Exit: ${up}"
+          echo "nc exit: ${up}"
           test "${up}" = 0 || exit 1
           test "${ex}" = 0 || exit 1
           echo '{"KEY":""}' > /tmp/o/options.json
           docker run --rm -v /tmp/o:/data --entrypoint bash ${{ matrix.tag }} /etc/services.d/beszel-agent/run > /tmp/empty.log 2>&1
           rc=$?
           cat /tmp/empty.log
-          test "${rc}" = 1 || { echo "Exit ${rc}, erwartet 1"; exit 1; }
-          grep -q "Option 'KEY' ist leer" /tmp/empty.log
+          test "${rc}" = 1 || { echo "Exit ${rc}, expected 1"; exit 1; }
+          grep -q "Option 'KEY' is empty" /tmp/empty.log
 
       - name: Beszel smoke test with Docker socket
         if: matrix.addon == 'beszel_agent'
@@ -188,7 +192,7 @@ jobs:
           run_agent t-b-sock /tmp/beszel-sock.log -v /var/run/docker.sock:/run/docker.sock:ro
           grep -Eq "${filled}" /tmp/beszel-sock.log || fail 'no container data with the socket mounted'
           if grep -q 'Containers err=' /tmp/beszel-sock.log; then fail 'container query error with the socket mounted'; fi
-          if grep -q 'Docker-Socket fehlt' /tmp/beszel-sock.log; then fail 'missing-socket warning with the socket mounted'; fi
+          if grep -q 'Docker socket is missing' /tmp/beszel-sock.log; then fail 'missing-socket warning with the socket mounted'; fi
           nc -z 127.0.0.1 45876 || fail 'port 45876 is not reachable on the host'
           docker exec t-b-sock nc -z 127.0.0.1 45876 || fail 'the agent does not listen on 45876'
           docker rm -f t-b-sock > /dev/null
@@ -196,7 +200,7 @@ jobs:
           # Run B: negative check without the socket, otherwise run A proves nothing.
           run_agent t-b-nosock /tmp/beszel-nosock.log
           grep -q 'Containers err=' /tmp/beszel-nosock.log || fail 'no container query error without the socket'
-          grep -q 'Docker-Socket fehlt' /tmp/beszel-nosock.log || fail 'no missing-socket warning without the socket'
+          grep -q 'Docker socket is missing' /tmp/beszel-nosock.log || fail 'no missing-socket warning without the socket'
           if grep -Eq "${filled}" /tmp/beszel-nosock.log; then fail 'container data without the socket'; fi
 
           echo 'Docker access verified: the agent read container data through /run/docker.sock'
