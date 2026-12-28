@@ -82,7 +82,7 @@ ADDONS = {
             image_path="getarcaneapp/agent",
             token_url="https://ghcr.io/token?service=ghcr.io",
             tag_prefix="v",
-            readme="Arcane-Agent (v{version})",
+            readme="Arcane agent (v{version})",
             note="**Merge only when the Arcane manager runs {version} as well.**",
         ),
     )
