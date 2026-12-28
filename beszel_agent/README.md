@@ -1,21 +1,21 @@
 # Beszel Agent
 
-Beszel-Agent (0.21.2) für Home Assistant OS, Ersatz für das lokale Add-on `local_beszel_agent`. Der Hub verbindet auf Port 45876.
+Beszel agent (0.21.2) for Home Assistant OS, replacing the local add-on `local_beszel_agent`. The hub connects on port 45876.
 
-## Migration vom lokalen Add-on
+## Migrating from the local add-on
 
-1. Den Wert von `KEY` aus dem alten Add-on kopieren.
-2. `local_beszel_agent` **stoppen und deinstallieren, bevor** dieses Add-on startet (beide brauchen Port 45876).
-3. Dieses Add-on installieren, **Schutzmodus ausschalten**, `KEY` eintragen, starten.
-4. Der Hub-Eintrag bleibt; Host und Port ändern sich nicht.
+1. Copy the value of `KEY` from the old add-on.
+2. **Stop** `local_beszel_agent` and turn off its autostart **before** this add-on starts (both need port 45876). There is no need to uninstall it: it is your way back until the new one runs.
+3. Install this add-on, **turn off protection mode**, enter `KEY` and start it.
+4. The hub entry stays; host and port do not change.
 
-## Optionen
+## Options
 
-| Option | Bedeutung |
+| Option | Meaning |
 | --- | --- |
-| `KEY` | Öffentlicher SSH-Schlüssel des Hubs (Pflicht, kein Default). |
-| `DOCKER_HOST` | Docker-Endpunkt, Default `unix:///run/docker.sock`. |
+| `KEY` | Public SSH key of the hub (required, no default). |
+| `DOCKER_HOST` | Docker endpoint, default `unix:///run/docker.sock`. |
 
-## Sicherheit
+## Security
 
-`docker_api: true` (Docker-Socket, Root-Äquivalent auf HAOS), `full_access: true` (liest `/dev`, wie das lokale Add-on) und `privileged: [PERFMON]` sind gewollt und erklären die niedrige Sicherheitsbewertung. Der Schlüssel steht in HA-Backups: Backups verschlüsseln.
+`docker_api: true` (Docker socket, root equivalent on HAOS), `full_access: true` (reads `/dev`, like the local add-on) and `privileged: [PERFMON]` are intentional and explain the low security rating. The key is stored in HA backups: encrypt your backups.

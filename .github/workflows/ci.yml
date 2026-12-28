@@ -52,7 +52,7 @@ jobs:
         run: scripts/check-versions.sh
 
   build:
-    name: Build und Smoke-Test (${{ matrix.addon }})
+    name: Build and smoke test (${{ matrix.addon }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -148,3 +148,56 @@ jobs:
           cat /tmp/empty.log
           test "${rc}" = 1 || { echo "Exit ${rc}, erwartet 1"; exit 1; }
           grep -q "Option 'KEY' ist leer" /tmp/empty.log
+
+      - name: Beszel smoke test with Docker socket
+        if: matrix.addon == 'beszel_agent'
+        run: |
+          set -euo pipefail
+          cleanup() {
+            docker rm -f t-b-sock t-b-nosock > /dev/null 2>&1 || true
+            rm -f /tmp/k /tmp/k.pub
+          }
+          trap cleanup EXIT
+          mkdir -p /tmp/o
+          ssh-keygen -q -t ed25519 -N '' -f /tmp/k
+          jq -n --arg key "$(cat /tmp/k.pub)" '{KEY: $key, DOCKER_HOST: "unix:///run/docker.sock"}' > /tmp/o/options.json
+
+          # Start the image with its normal entrypoint (as Home Assistant does)
+          # and wait for the agent to log the result of its first container query.
+          run_agent() {
+            local name=$1 log=$2
+            shift 2
+            docker run -d --name "${name}" -v /tmp/o:/data -e LOG_LEVEL=debug -p 45876:45876 "$@" ${{ matrix.tag }} > /dev/null
+            for _ in $(seq 1 60); do
+              docker logs "${name}" > "${log}" 2>&1
+              if grep -Eq 'Containers (data|err)=' "${log}"; then break; fi
+              sleep 1
+            done
+            docker logs "${name}" > "${log}" 2>&1
+            echo "--- log of ${name} ---"
+            cat "${log}"
+          }
+          fail() {
+            echo "FAILED: $1"
+            exit 1
+          }
+          # The list is quoted in the log as soon as it has more than one entry.
+          filled='Containers data="?\[[^]]'
+
+          # Run A: with the Docker socket, read-only like the Supervisor mounts it.
+          run_agent t-b-sock /tmp/beszel-sock.log -v /var/run/docker.sock:/run/docker.sock:ro
+          grep -Eq "${filled}" /tmp/beszel-sock.log || fail 'no container data with the socket mounted'
+          if grep -q 'Containers err=' /tmp/beszel-sock.log; then fail 'container query error with the socket mounted'; fi
+          if grep -q 'Docker-Socket fehlt' /tmp/beszel-sock.log; then fail 'missing-socket warning with the socket mounted'; fi
+          nc -z 127.0.0.1 45876 || fail 'port 45876 is not reachable on the host'
+          docker exec t-b-sock nc -z 127.0.0.1 45876 || fail 'the agent does not listen on 45876'
+          docker rm -f t-b-sock > /dev/null
+
+          # Run B: negative check without the socket, otherwise run A proves nothing.
+          run_agent t-b-nosock /tmp/beszel-nosock.log
+          grep -q 'Containers err=' /tmp/beszel-nosock.log || fail 'no container query error without the socket'
+          grep -q 'Docker-Socket fehlt' /tmp/beszel-nosock.log || fail 'no missing-socket warning without the socket'
+          if grep -Eq "${filled}" /tmp/beszel-nosock.log; then fail 'container data without the socket'; fi
+
+          echo 'Docker access verified: the agent read container data through /run/docker.sock'
+          echo 'Negative check passed: without the socket the agent reports an error and no container data'
