@@ -33,7 +33,7 @@ SAMPLES = {
         "Dockerfile": f"FROM ghcr.io/getarcaneapp/agent:v3.4.2@{OLD_DIGEST} AS upstream\n"
         f"\nFROM ghcr.io/home-assistant/base:3.24@{OLD_DIGEST}\n",
         "config.yaml": 'name: Arcane Agent\nversion: "3.4.2-1"\nslug: arcane_agent\n',
-        "README.md": "# Arcane Agent\n\nArcane-Agent (v3.4.2) für Home Assistant OS.\n",
+        "README.md": "# Arcane Agent\n\nArcane agent (v3.4.2) for Home Assistant OS.\n",
         "CHANGELOG.md": "# Changelog\n\n## 3.4.2-1\n\n- Old entry.\n",
     },
 }
