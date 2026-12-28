@@ -1,6 +1,6 @@
 # Arcane Agent
 
-Arcane agent (v3.4.2) for Home Assistant OS. The agent connects **outbound** to the Arcane manager; it listens on no port.
+Arcane agent (v3.5.1) for Home Assistant OS. The agent connects **outbound** to the Arcane manager; it listens on no port.
 
 ## Requirements
 

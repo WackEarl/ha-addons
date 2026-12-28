@@ -1,5 +1,5 @@
 name: Arcane Agent
-version: "3.4.2-1"
+version: "3.5.1-1"
 slug: arcane_agent
 description: Arcane agent, connects outbound to the manager (Docker management)
 url: https://github.com/WackEarl/ha-addons/tree/main/arcane_agent
