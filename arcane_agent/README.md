@@ -25,3 +25,7 @@ Arcane agent (v3.5.1) for Home Assistant OS. The agent connects **outbound** to 
 ## Security
 
 The Docker socket (`docker_api: true`) is equivalent to root on HAOS. The low security rating of the add-on is therefore intentional.
+
+## Icon and logo
+
+Icon and logo come from the [Arcane project](https://github.com/getarcaneapp/arcane) under the BSD 3-Clause license (see `LICENSE.arcane`); they are only resized.
