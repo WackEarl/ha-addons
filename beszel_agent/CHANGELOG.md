@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.21.2-3
+
+- The add-on uses the host network, so the agent sees the real network interfaces of the host.
+- New option `NICS`, default `-hassio` (the internal bridge is not counted).
+- CI tests the image with the host network and the `NICS` option.
+
 ## 0.21.2-2
 
 - Added an icon and a logo.

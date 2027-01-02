@@ -7,6 +7,7 @@ OPTIONS=/data/options.json
 
 key=$(jq -r '.KEY // ""' "${OPTIONS}")
 docker_host=$(jq -r '.DOCKER_HOST // ""' "${OPTIONS}")
+nics=$(jq -r '.NICS // ""' "${OPTIONS}")
 
 if [[ -z "${key}" ]]; then
   echo "Option 'KEY' is empty, fill in the add-on configuration" >&2
@@ -16,6 +17,10 @@ fi
 export KEY="${key}"
 export DOCKER_HOST="${docker_host:-unix:///run/docker.sock}"
 export PORT=45876
+# An exported but empty NICS would make the agent exclude every interface.
+if [[ -n "${nics}" ]]; then
+  export NICS="${nics}"
+fi
 
 if [[ ! -S /run/docker.sock ]]; then
   echo "WARNING: Docker socket is missing: turn off protection mode of the add-on" >&2

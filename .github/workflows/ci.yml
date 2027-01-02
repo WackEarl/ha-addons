@@ -205,3 +205,53 @@ jobs:
 
           echo 'Docker access verified: the agent read container data through /run/docker.sock'
           echo 'Negative check passed: without the socket the agent reports an error and no container data'
+
+      - name: Beszel smoke test with host network and NICS
+        if: matrix.addon == 'beszel_agent'
+        run: |
+          set -euo pipefail
+          cleanup() {
+            docker rm -f t-b-host > /dev/null 2>&1 || true
+            rm -f /tmp/k /tmp/k.pub
+          }
+          trap cleanup EXIT
+          fail() {
+            echo "FAILED: $1"
+            exit 1
+          }
+          iface=$(ip route show default | awk '{for (i = 1; i < NF; i++) if ($i == "dev") {print $(i + 1); exit}}')
+          [[ -n "${iface}" ]] || fail 'no default interface on the runner'
+          echo "Runner interface: ${iface}"
+          detected="Detected network interface.* name=${iface} "
+          mkdir -p /tmp/o
+          ssh-keygen -q -t ed25519 -N '' -f /tmp/k
+
+          # Start the agent with the given NICS value and wait until it listens:
+          # the interfaces are logged before that.
+          run_agent() {
+            local nics=$1 log=/tmp/beszel-host.log up=1
+            docker rm -f t-b-host > /dev/null 2>&1 || true
+            if nc -z 127.0.0.1 45876; then fail 'port 45876 is already in use'; fi
+            jq -n --arg key "$(cat /tmp/k.pub)" --arg nics "${nics}" '{KEY: $key, DOCKER_HOST: "unix:///run/docker.sock", NICS: $nics}' > /tmp/o/options.json
+            docker run -d --name t-b-host --network host -v /tmp/o:/data -v /var/run/docker.sock:/run/docker.sock:ro ${{ matrix.tag }} > /dev/null
+            for _ in $(seq 1 60); do
+              if nc -z 127.0.0.1 45876; then up=0; break; fi
+              sleep 1
+            done
+            docker logs t-b-host > "${log}" 2>&1
+            echo "--- log with NICS='${nics}' ---"
+            cat "${log}"
+            [[ "${up}" = 0 ]] || fail "port 45876 is not reachable with NICS='${nics}'"
+          }
+
+          run_agent '-hassio'
+          grep -q "${detected}" /tmp/beszel-host.log || fail "${iface} not detected with NICS=-hassio"
+
+          run_agent "-${iface}"
+          if grep -q "${detected}" /tmp/beszel-host.log; then fail "${iface} detected although excluded"; fi
+
+          run_agent ''
+          grep -q "${detected}" /tmp/beszel-host.log || fail "${iface} not detected with empty NICS"
+
+          echo "Host network verified: the agent sees ${iface} of the runner and listens on port 45876"
+          echo "NICS option verified: -${iface} excludes the interface, an empty value keeps the automatic selection"
